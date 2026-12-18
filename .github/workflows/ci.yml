@@ -1,0 +1,31 @@
+name: CI Nginx
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build de l'image
+        run: docker build -t my-nginx:latest .
+
+      - name: Lister les images
+        run: docker images | grep my-nginx
+
+      - name: Test Nginx Conf
+        run: docker run --rm my-nginx:latest nginx -t
+
+      - name: Test Nginx Healthcheck
+        run: |
+          docker run -d --name my-nginx-test my-nginx:latest
+          sleep 10
+          docker inspect --format='{{json .State.Health}}' my-nginx-test | jq
+          docker stop my-nginx-test
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f my-nginx-test
